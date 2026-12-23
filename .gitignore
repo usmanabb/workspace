@@ -1,0 +1,23 @@
+# Runtime secrets and local configuration
+.env
+.env.*
+!.env.example
+config.local.php
+
+# Private business data and generated backups
+/*_dt_quotations.sql
+/backups/
+/logs/
+/reports/*.json
+/reports/*.csv
+
+# Tooling and editor files
+.codex-*
+.idea/
+.vscode/
+*.log
+Thumbs.db
+.DS_Store
+
+# Composer dependencies are installed during deployment
+/vendor/

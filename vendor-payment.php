@@ -1,0 +1,3 @@
+<?php
+require 'business.php';auth_require_permission('procurement.vendor_payments.record');http_response_code(409);head('Legacy payment tracking retired');?>
+<section class="card narrow"><h1>Use governed supplier payments</h1><p>The former supplier-quotation stage tracker is retained as read-only history. New payments must originate from a Posted vendor bill.</p><?php if(auth_can('finance.vendor_payments.view')):?><a class="button primary" href="supplier-payments.php">Open supplier payments</a><?php else:?><a class="button" href="vendor-quotes.php">Back to supplier quotations</a><?php endif?></section><?php foot();

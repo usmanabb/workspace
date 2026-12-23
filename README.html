@@ -1,0 +1,200 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DubaiTech Workspace | Developer handoff</title>
+<style>
+:root { color-scheme: light; --navy:#0b1b3a; --gold:#c9a45c; --ink:#24334c; --muted:#52617a; --line:#dce2eb; --paper:#fff; --canvas:#f3f5f9; }
+* { box-sizing:border-box; }
+html { scroll-padding-top:1rem; }
+body { margin:0; background:var(--canvas); color:var(--ink); font:16px/1.58 system-ui, sans-serif; }
+main { max-width:1080px; margin:auto; padding:clamp(16px,4vw,46px); }
+header, section, nav { padding:clamp(18px,3vw,30px); margin:0 0 18px; border-radius:12px; background:var(--paper); border:1px solid var(--line); }
+header { background:var(--navy); color:#fff; border-top:5px solid var(--gold); }
+header p { max-width:75ch; }
+header .meta { color:#efcf91; font-weight:650; }
+h1,h2,h3 { margin:0 0 .55em; line-height:1.2; color:var(--navy); }
+h1 { color:#fff; font-size:clamp(2rem,5vw,3.1rem); }
+h2 { font-size:1.55rem; }
+h3 { font-size:1.12rem; margin-top:1.15em; }
+p { margin:.55em 0 .9em; }
+ul,ol { padding-left:1.3rem; }
+li { margin:.38em 0; }
+a { color:#174c87; text-underline-offset:.18em; }
+nav ul { columns:2; margin:0; }
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:.93rem; }
+th,td { text-align:left; vertical-align:top; border-bottom:1px solid var(--line); padding:.6rem .7rem; }
+thead th { background:#eef2f8; color:var(--navy); }
+tbody th { min-width:9rem; color:var(--navy); }
+code { background:#eef2f8; padding:.08em .25em; border-radius:3px; overflow-wrap:anywhere; }
+pre { background:#eef2f8; padding:1rem; border-radius:8px; white-space:pre-wrap; overflow-wrap:anywhere; }
+pre code { padding:0; }
+.callout { background:#faf6ee; border-left:4px solid var(--gold); padding:.65rem .85rem; }
+.small { color:var(--muted); font-size:.9rem; }
+@media(max-width:580px) { nav ul { columns:1; } table { min-width:540px; } }
+@media print { body,header,section { background:#fff; color:#000; } header .meta,h1,h2,h3 { color:#000; } main { padding:0; } nav { display:none; } header,section { border:0; padding:.3rem 0; } tr,pre { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="meta">Internal business application · Developer handoff</p>
+  <h1>DubaiTech Workspace</h1>
+  <p>A PHP web application for DubaiTech’s customer, sales, purchasing, finance, engineering and HR workflows. It started as a quotation maker and now connects those workflows through shared company settings, scoped access and retained document history.</p>
+  <p><strong>Release status</strong> · Local application available. A separate local preview contains features awaiting rollout. Production deployment is unverified.</p>
+</header>
+
+<nav aria-label="Contents">
+  <h2>Contents</h2>
+  <ul>
+    <li><a href="#workflows">Business flows and capabilities</a></li>
+    <li><a href="#access">Access and current account plan</a></li>
+    <li><a href="#technical">Technical stack and code map</a></li>
+    <li><a href="#data">Database and document behaviour</a></li>
+    <li><a href="#setup">Local setup and commands</a></li>
+    <li><a href="#testing">Testing and acceptance</a></li>
+    <li><a href="#outstanding">Open work and release</a></li>
+    <li><a href="#handoff">Files to hand over</a></li>
+  </ul>
+</nav>
+
+<section id="workflows">
+  <h2>Business flows and capabilities</h2>
+  <p>After sign-in, <code>workspace.php</code> shows role-filtered follow-ups and tasks, sales opportunities, and purchasing commitments. The sidebar opens the allowed modules. Search, notifications, quick-create links and Settings also depend on the signed-in user’s permissions.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Area</th><th scope="col">What the app supports</th><th scope="col">Entry points</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">CRM</th><td>Register a lead or customer, maintain organisations with contacts and locations, log calls and interactions, schedule follow-ups and assign tasks. Track opportunities through a configurable sales pipeline. Review ambiguous legacy links in CRM reconciliation.</td><td><code>customers.php</code>, <code>organizations.php</code>, <code>calls.php</code>, <code>tasks.php</code>, <code>opportunities.php</code></td></tr>
+      <tr><th scope="row">Sales and Catalogue</th><td>Maintain products, services, categories and dated currency-specific price lists. Prepare quotations using catalogue or manual lines, save revisions, submit for approval, retain a customer PDF, and record sent, accepted, declined or expired status. A current accepted quotation can generate a sales order. Changes to a locked quote use an amendment. An order retains its quotation snapshot.</td><td><code>catalog.php</code>, <code>price-lists.php</code>, <code>index.php</code>, <code>view.php</code>, <code>sales-orders.php</code>, <code>sales-report.php</code></td></tr>
+      <tr><th scope="row">Procurement</th><td>Register vendors and payment terms. Capture supplier quotations and revision history, approve the source, generate and issue a purchase order, then record partial or complete delivery through goods receipt notes. The older supplier quotation payment schedule remains available as a separate historical flow.</td><td><code>vendors.php</code>, <code>vendor-quotes.php</code>, <code>purchase-orders.php</code>, <code>operations-report.php?report=procurement</code></td></tr>
+      <tr><th scope="row">Finance</th><td>Create and issue customer invoices from eligible sales orders, record receipts and allocate them to invoices, and issue full tax credit notes. Match supplier bills against POs and goods receipts, record supplier credits and payments, and reconcile allocations. Manage expenses, reimbursements and employee advances. Maintain tax codes, currencies and approved dated exchange rates. Review recognized gross profit and restricted engineering labour costing.</td><td><code>customer-invoices.php</code>, <code>customer-receipts.php</code>, <code>vendor-bills.php</code>, <code>supplier-payments.php</code>, <code>expenses.php</code>, <code>employee-advances.php</code>, <code>finance-settings.php</code></td></tr>
+      <tr><th scope="row">Engineering and service</th><td>Log and dispatch service tickets, apply acknowledgement and resolution targets, record site visits and evidence, produce service reports, and retain customer acknowledgement and corrections through addenda. Track projects, project tasks and customer assets. Annual maintenance contracts (AMCs) support coverage, renewals, visit entitlements, subscription and overage billing preparation, and SLA escalation.</td><td><code>service-tickets.php</code>, <code>service-visits.php</code>, <code>engineering-projects.php</code>, <code>customer-assets.php</code>, <code>amc-contracts.php</code>, <code>amc-billing.php</code></td></tr>
+      <tr><th scope="row">Human resources</th><td>Maintain employee records, protected documents, bank details and effective-dated salary structures. Run and approve payroll, retain payslips and generate salary certificates. Finance’s employee expense and advance workflows have separate permissions.</td><td><code>hr.php</code>, <code>app/HR/HrPayroll.php</code></td></tr>
+      <tr><th scope="row">Administration</th><td>Manage users, multiple roles, permissions, teams, company identity and logo, document numbering, and audit logs. Company profile revisions feed new quotation drafts and retained quotation outputs. Existing module configuration screens are grouped under Settings.</td><td><code>settings.php</code>, <code>users.php</code>, <code>roles.php</code>, <code>teams.php</code>, <code>company-settings.php</code>, <code>activity.php</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <h3>How the modules connect</h3>
+  <ul>
+    <li><strong>Customer to cash.</strong> Customer or lead → opportunity → quotation revision → approval and retained PDF → acceptance → sales order → customer invoice → receipt and allocation.</li>
+    <li><strong>Supplier to payment.</strong> Vendor → supplier quotation → PO → goods receipt → matched vendor bill → supplier payment and allocation.</li>
+    <li><strong>Service to contract billing.</strong> Customer and asset → assigned ticket → SLA and visit → retained service report → AMC entitlement usage or billing preparation when applicable.</li>
+  </ul>
+  <p class="callout">The app records approvals, documents, payments and balances. Bank transfers, external accounting postings and electronic-invoice transmission require their own integration work.</p>
+</section>
+
+<section id="access">
+  <h2>Access and current account plan</h2>
+  <p>Users can hold several roles. Permissions have action and record scopes such as own, assigned, team and all. Route and query checks govern direct links, PDFs and sensitive data in addition to menu visibility. Admin sign-in requires an authenticator. Role changes and sign-in changes revoke affected sessions. The account editor guards against removing the last active Admin.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Account</th><th scope="col">Current local status</th><th scope="col">Owner-approved assignment</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Usman</th><td>Admin</td><td>Remain the only active Admin.</td></tr>
+      <tr><th scope="row">Vishal</th><td>Legacy Staff</td><td>Sales (own records) plus Helpdesk / Engineering (assigned tickets). Create customers and leads, issue his own quotes and download their PDFs without a separate approval request.</td></tr>
+      <tr><th scope="row">Maham</th><td>Legacy Staff</td><td>HR for employee records, payroll and salary certificates.</td></tr>
+      <tr><th scope="row">Reserved HR account</th><td>Disabled</td><td>Keep disabled pending an owner decision.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><strong>Rollout dependency.</strong> Migration <code>20261223_033_scoped_sales_helpdesk_roles</code> is present in the repository and was exercised in a rolled-back test. It is pending on the regular local database. It installs the role definitions and the scoped quotation permission without assigning users. Apply it to staging, then use Manage users to assign the approved roles. The preview account editor and direct quotation issue action are currently gated to local preview mode. Decide how to enable accepted changes in the release before cutover.</p>
+  <p>Keep payroll and salary data limited to Admin and HR. The preview adds an explicit role check to HR pages and downloads. Verify the same rule in the release build using direct URLs, including after changing a user’s roles. Existing approval rules remain relevant for users outside the direct quotation workflow and for purchase orders.</p>
+</section>
+
+<section id="technical">
+  <h2>Technical stack and code map</h2>
+  <ul>
+    <li><strong>Application.</strong> Server-rendered PHP, Composer requirement <code>^8.2</code>, no application framework. Browser assets are PHP templates, CSS and JavaScript with a locally bundled Tabler 1.8.4 interface and Manrope font. No frontend build is needed to run the app.</li>
+    <li><strong>Database.</strong> MariaDB/MySQL via PDO prepared statements and InnoDB. The inspected Windows XAMPP environment runs PHP 8.2.0 and MariaDB 10.4.27. Confirm the target host’s extensions, database version and SQL modes in staging.</li>
+    <li><strong>Libraries.</strong> Composer installs Dompdf for generated PDFs, RobThree TwoFactorAuth for authenticator codes and BaconQrCode for enrollment QR codes. Exact versions are in <code>composer.lock</code>. Install the required extensions, including PDO MySQL, DOM, mbstring and OpenSSL, and use <code>composer check-platform-reqs</code> against the PHP runtime that will serve the app.</li>
+    <li><strong>Hosting.</strong> Local PHP development server bound to loopback through <code>router.php</code>. Apache protection rules are in <code>.htaccess</code>. Hostinger is the intended hosting target in the roadmap. Confirm its available PHP, database, document-root, CLI and cron configuration.</li>
+  </ul>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Path</th><th scope="col">What to inspect</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><code>lib.php</code>, <code>auth.php</code>, <code>business.php</code></th><td>Startup and configuration, sessions and security headers, authorization entry points, common domain helpers and shared page shell.</td></tr>
+      <tr><th scope="row">Root <code>*.php</code> routes</th><td>Page controllers and templates. Some older routes still combine validation, SQL, state changes and HTML. Trace the route first, then the services it calls.</td></tr>
+      <tr><th scope="row"><code>app/Core/</code>, <code>app/Authentication/</code></th><td>PDO, migration runner, reconciliation, company profile, navigation and dashboards, scheduled-job state, RBAC, account edits and MFA.</td></tr>
+      <tr><th scope="row"><code>app/Sales/</code>, <code>app/Procurement/</code>, <code>app/Finance/</code></th><td>Numbering, document transitions, retained PDFs, purchase orders, decimal calculations, allocations and profit recognition.</td></tr>
+      <tr><th scope="row"><code>app/Operations/</code>, <code>app/HR/</code></th><td>Tickets, visits, SLA rules, reporting, AMC billing, engineering records, salary calculations and payroll documents.</td></tr>
+      <tr><th scope="row"><code>database/migrations/</code>, <code>bin/</code>, <code>scripts/</code>, <code>tests/</code></th><td>Versioned database upgrades, reconciliation and SLA commands, local server launcher, and PHP and PowerShell regression checks.</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="data">
+  <h2>Database and document behaviour</h2>
+  <ul>
+    <li>The repository contains 33 migrations. The inspected local database has 32 applied. <code>schema_migrations</code> records applied IDs, checksums and batches. Extend the schema with a new migration and keep the applied files intact.</li>
+    <li>The data model mixes legacy JSON payloads and normalized tables. The customer register projects to <code>crm_organizations</code>, with linked contacts and locations. Procurement still has separate <code>vendors</code> records. Document snapshots preserve the original identity, pricing and terms after issuance.</li>
+    <li>Numbering, revisions, workflow events, allocations and reversals preserve history. Authorized PDF routes serve retained document bytes. Finance distinguishes quotes and orders, invoicing and cash, supplier commitments and payments, and recognized profit.</li>
+    <li>Use the decimal calculation services for new finance work. Some legacy calculation paths predate them. Business dates use <code>Asia/Dubai</code>. Treat missing cost, tax, delivery or balance data as a reconciliation issue.</li>
+  </ul>
+</section>
+
+<section id="setup">
+  <h2>Local setup and commands</h2>
+  <ol>
+    <li>Obtain the approved source package and a separate, authorized database backup or sanitized staging copy. Restore the backup into a fresh local database so the existing migrations and recorded business history are retained. Inspect the dump’s database-selection statements before import.</li>
+    <li>Install the Composer dependencies from the lockfile using the intended PHP runtime. Start MariaDB/MySQL. Keep the PHP configuration file outside the project and public roots, or set server environment variables using <code>.env.example</code> as a reference. <code>config.php</code> is the loader, and the app does not automatically read dotenv files.</li>
+    <li>Give the local environment its own database, credentials and session namespace. Set <code>DT_APP_ENV=local</code> and use local HTTP for the loopback preview. Store log paths and the environment-specific MFA application key privately. For a restored database with existing MFA enrollments, agree on secure key transfer or a supported recovery and re-enrollment plan.</li>
+    <li>Start the regular app and preview from the project root. Replace the example PHP and configuration paths if needed, then sign in at <code>/login.php</code> and open <code>/workspace.php</code>.</li>
+  </ol>
+<pre><code>composer install
+composer check-platform-reqs
+
+.\scripts\start-local.ps1 -ConfigPath 'C:\private\workspace-config.php' -Port 8096
+.\scripts\start-local.ps1 -ConfigPath 'C:\private\preview-config.php' -Port 8098 -ModuleDashboardPreview</code></pre>
+  <p><code>http://127.0.0.1:8096/</code> is the regular local app. <code>http://127.0.0.1:8098/</code> serves the preview. The flag controls features, while the configuration file controls which database the server uses. Use a separate database and session name for preview testing that writes records or changes access. The existing machine’s earlier preview used the regular local database.</p>
+  <h3>Database and operational tools</h3>
+<pre><code>$env:DT_CONFIG_FILE = 'C:\private\workspace-test-config.php'
+C:\xampp\php\php.exe bin\reconcile.php
+C:\xampp\php\php.exe bin\migrate.php
+C:\xampp\php\php.exe bin\escalate-service-sla.php --dry-run</code></pre>
+  <p>Reconcile before and after migrations on a restore-verified copy. Use <code>bin/migrate.php --rollback</code> only during an isolated rollback rehearsal. Use <code>schema.sql</code> and the gated legacy <code>install.php</code> flow only when deliberately bootstrapping a fresh isolated instance. The legacy installer does not run versioned migrations. Disable the web installer after bootstrap.</p>
+  <p>Scheduled SLA escalation supports <code>--scheduled</code>, <code>--status</code>, <code>--resume</code> and <code>--health MINUTES</code>. Managed job modes require a private <code>DT_JOB_STATE_DIR</code>. The scheduler and alert delivery still need staging verification.</p>
+</section>
+
+<section id="testing">
+  <h2>Testing and acceptance</h2>
+  <p>Previous development exercised PHP lint, migration and reconciliation checks, role restrictions, selected end-to-end workflows, PDF output and responsive layouts. Review <a href="docs/TEST_PLAN.md">the test plan</a> and rerun applicable checks on the handoff build. Some workflow scripts require a specifically named disposable <code>_test</code> database and seed their own fixtures.</p>
+  <ol>
+    <li>Restore a test copy, verify migration state and run <code>bin/reconcile.php</code>. Compare results with the approved baseline and document known historical differences.</li>
+    <li>Run the applicable PHP and PowerShell suites under <code>tests/</code>. <code>tests/phase1.php</code>, <code>tests/phase2.php</code> and <code>tests/http-workflows.ps1</code> cover baseline behaviour. Later phase suites cover sales, finance, service and engineering. Run <code>composer audit</code> as part of release verification.</li>
+    <li>Use separate Admin, Sales/Helpdesk, HR, Finance and Procurement sessions. Test module visibility, record scopes, direct routes, exports and downloads. Include access after role changes, account edits, quote issuance, last-Admin protection and denial of payroll access outside Admin/HR.</li>
+    <li>Ask the owner to walk through customer-to-cash, supplier-to-payment, service/AMC and HR on staging. Check the dashboards, records and generated documents on desktop and phone. Compare totals, allocations and document snapshots against source records.</li>
+  </ol>
+</section>
+
+<section id="outstanding">
+  <h2>Open work and release</h2>
+  <p>The <a href="docs/IMPLEMENTATION_ROADMAP.md">implementation roadmap</a> is the authoritative delivery checklist. Start the developer review by agreeing which of these items belong in the first release.</p>
+  <ul>
+    <li><strong>Preview rollout.</strong> Review the CRM, Sales, Catalogue, Procurement, Finance, Engineering and HR dashboards, the account editor, and the scoped quotation flow. Test migration 033 and the approved user assignments in staging and plan the production feature settings.</li>
+    <li><strong>Data quality and shared parties.</strong> Resolve ambiguous CRM links with the owner. A unified customer/supplier directory and consistent company and partner identity across invoices, bills, receipts, POs and other document families remain incomplete.</li>
+    <li><strong>Finance acceptance.</strong> Reconcile recognition and reports with Finance. Confirm treatment of open refund, recovery and shared cost cases. Review tax/e-invoicing requirements with the owner and Finance. Existing e-invoice fields are readiness metadata. Provider selection, transmission and operational reconciliation remain open.</li>
+    <li><strong>Deferred features.</strong> Commissions, email, WhatsApp, calendar sync and external accounting integration still require policy or provider decisions. SLA scheduling and alert delivery need staging setup.</li>
+    <li><strong>Production readiness.</strong> Establish a private Git baseline and a reviewed release package. Verify HTTPS and direct access to protected paths, configure restricted database access and private logs, rotate previously exposed credentials, rehearse a restore and rollback, and obtain owner acceptance and deployment approval.</li>
+  </ul>
+</section>
+
+<section id="handoff">
+  <h2>Files to hand over</h2>
+  <p>This HTML file can be shared on its own for a first review. For a code review, provide an approved private source snapshot with the lockfile, schema, migrations, assets, tests and supporting documentation. The checked workspace has no Git commit baseline. Agree on the initial private source revision before the developer begins changes.</p>
+  <p>Provide staging credentials, any database backup and any required MFA recovery material through a separate secure channel. Keep account passwords, application keys, logs, exports and business records out of the handoff document and source archive.</p>
+  <ul>
+    <li><a href="docs/IMPLEMENTATION_ROADMAP.md">Implementation roadmap</a> · Current scope, decisions and release checklist</li>
+    <li><a href="docs/ARCHITECTURE.md">Architecture</a> and <a href="docs/CURRENT_STATE.md">current state</a> · Design direction and historical technical baseline</li>
+    <li><a href="docs/DATABASE_PLAN.md">Database plan</a> and <a href="docs/PERMISSIONS.md">permissions</a> · Migration strategy and role model</li>
+    <li><a href="docs/TEST_PLAN.md">Test plan</a> and <a href="docs/UI_DESIGN.md">UI design</a> · Regression evidence and interface approach</li>
+  </ul>
+  <p class="small">Supporting links are relative to the project folder and open when supplied alongside this file.</p>
+</section>
+</main>
+</body>
+</html>

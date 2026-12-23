@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workspace layout review · DubaiTech</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f4f8;color:#24324c;font:14px/1.45 Inter,"Segoe UI",sans-serif}
+a{color:#32559c}button,input,summary{font:inherit}button,summary{cursor:pointer}
+:focus-visible{outline:3px solid #32559c;outline-offset:3px}
+aside{position:fixed;inset:0 auto 0 0;width:202px;background:white;border-right:1px solid #dae0eb;padding:24px 16px;overflow:auto}
+aside img{width:164px;background:white;padding:7px;border-radius:8px;margin-bottom:28px}
+ #modules a,details a{display:block;padding:9px 14px;color:#344567;text-decoration:none;border-radius:8px}
+a:hover,summary:hover{color:white;background:#253b80} #modules a[aria-current]{background:#253b80;color:white}
+header,main{margin-left:202px}header{position:sticky;top:0;background:white;border-bottom:1px solid #dae0eb;padding:14px 4%;display:flex;align-items:center;gap:12px;z-index:1}
+input,button,summary{border:1px solid #bdc9de;border-radius:9px;background:white;color:#253b80;padding:8px 12px}
+input{width:min(380px,38vw);margin-right:auto}input::placeholder{color:#65728c}
+details{position:relative}details div{position:absolute;right:0;top:110%;width:190px;padding:6px;background:white;border:1px solid #bdc9de;border-radius:10px}
+main{max-width:1250px;padding:32px 4%}small,#crumb{color:#576782}h1{margin:6px 0 22px;font-size:clamp(22px,2.5vw,28px);letter-spacing:-.04em}h2{font-size:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px}
+.card{display:block;background:white;border:1px solid #d4dceb;border-radius:12px;padding:14px;color:#253b80;text-decoration:none}
+.card strong{display:block;font-size:22px;margin-top:8px}
+#menu{display:none}
+@media(max-width:780px){aside{display:none;position:static;width:auto}aside.open{display:block}header,main{margin-left:0}header{flex-wrap:wrap;padding:10px 14px}#menu{display:block}input{order:4;width:100%}main{padding:22px 16px}summary{padding:8px}header details:last-child div{right:0}}
+.metric{border-top:3px solid #253b80}.metric:nth-child(4n+2){border-top-color:#506bb2}.metric:nth-child(4n+3){border-top-color:#6299ef}.metric:nth-child(4n){border-top-color:#7188bd}
+.submenu{border-left:1px solid #414966;margin:4px 0 8px 15px;padding-left:5px}.submenu a{font-size:13px;padding:6px 9px}
+.record{list-style:none;padding:10px 14px;border-bottom:1px solid #dde3ed}ul.records{background:white;border:1px solid #dde3ed;border-radius:10px;padding:0}
+</style>
+<link rel="stylesheet" href="preview-navigation.css">
+<header><button id="menu" aria-expanded="false" aria-controls="rail">Menu</button><input type="search" id="search" aria-label="Search preview destinations" placeholder="Search workspace">
+<details><summary>Quick create</summary><div><a href="#New task">Task</a><a href="#New quotation">Quotation</a></div></details>
+<details><summary>Account</summary><div><a href="#My account">My account</a></div></details></header>
+<aside id="rail"><img src="../assets/image1.png" alt="DubaiTech"><button id="collapse" type="button" aria-label="Collapse sidebar" aria-controls="modules">&#8249;</button><nav aria-label="Modules" id="modules"></nav></aside>
+<main><small>Layout preview · Sample data</small><nav class="trail" id="crumb" aria-label="Breadcrumb"></nav><h1 id="title" tabindex="-1"></h1><section id="content"></section></main>
+<script>
+const [rail,menu,modules,crumb,title,content,search] =
+  ['rail','menu','modules','crumb','title','content','search'].map(id => document.getElementById(id));
+const groups = {
+  Dashboard:[], CRM:['Organisations','Tasks','Customer register','Activities & follow-ups'],
+  Sales:['Opportunities','Quotations','Sales orders','Sales reports'],
+  Catalogue:['Products & services','Price lists'],
+  Procurement:['Vendors','Supplier quotations','Purchase orders','Procurement report'],
+  Accounting:['Customer invoices','Customer receipts','Vendor bills','Supplier payments','Expenses','Employee advances','Recognized gross profit','Engineering labour costing'],
+  Engineering:['Service desk','Service performance','Projects','Customer assets','AMC contracts'],
+  Notifications:['Workspace alerts'], Settings:['General','CRM settings','Sales settings','Procurement settings','Finance settings','Service policies']
+};
+const settingsPages=['general','crm','sales','procurement','finance','service'];
+const destinations=Object.keys(groups).concat(Object.values(groups).flat(),['My account','New task','New quotation','Configuration areas']);
+function link(label,href,style){
+  const a=document.createElement('a'); a.textContent=label; a.href=href; a.className=style; return a;
+}
+const hash=name=>'#'+encodeURIComponent(name);
+const records = {
+  'Tasks':['Confirm delivery date','Review supplier pricing','Prepare renewal quote'],
+  'Activities & follow-ups':['Customer callback','Quotation follow-up'],
+  'Opportunities':['Office network upgrade','Support renewal'],
+  'Quotations':['Network equipment proposal','Annual support proposal','Workstation refresh'],
+  'Products & services':['Managed support','Wireless access point','Desktop workstation'],
+  'Price lists':['Standard AED','Support contracts'],
+  'Purchase orders':['Network equipment order','Office supplies order'],
+  'Vendors':['Example Hardware LLC','Example Office Supplies'],
+  'Customer invoices':['Support renewal invoice','Installation invoice'],
+  'Vendor bills':['Equipment bill','Maintenance bill'],
+  'Service desk':['Printer connectivity','Email configuration'],
+  'Projects':['Office network deployment'],
+  'Workspace alerts':['Quotation awaiting review','Task due today']
+};
+records['Configuration areas']=groups.Settings;
+const metrics = {
+  Dashboard:['Tasks','Customer invoices','Purchase orders','Service desk'],
+  CRM:['Tasks','Activities & follow-ups'], Sales:['Opportunities','Quotations'],
+  Catalogue:['Products & services','Price lists'], Procurement:['Vendors','Purchase orders'],
+  Accounting:['Customer invoices','Vendor bills'], Engineering:['Service desk','Projects'],
+  Notifications:['Workspace alerts'], Settings:['Configuration areas']
+};
+function target(name){
+  const index=groups.Settings.indexOf(name);
+  return index<0 ? hash(name) : 'settings-preview.html#'+settingsPages[index];
+}
+function cards(items,showCounts=false){
+  const grid=document.createElement('div');
+  grid.className='cards';
+  for(const name of items){
+    const card=link(name,target(name),showCounts?'card metric':'card');
+    if(showCounts){
+      const count=document.createElement('strong');
+      count.textContent=records[name].length;
+      card.append(count);
+    }
+    grid.append(card);
+  }
+  return grid;
+}
+function heading(label){
+  const h=document.createElement('h2');h.textContent=label;return h;
+}
+function closeMenu(){rail.classList.remove('open');menu.setAttribute('aria-expanded','false')}
+menu.onclick=()=>{menu.setAttribute('aria-expanded',String(rail.classList.toggle('open')))};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(rail.classList.contains('open')){closeMenu();menu.focus()}document.querySelectorAll('details[open]').forEach(d=>{d.open=false;d.querySelector('summary').focus()})}});
+const collapse=document.getElementById('collapse');
+function setCompact(compact){
+  document.body.classList.toggle('compact',compact);
+  collapse.setAttribute('aria-expanded',String(!compact));
+  collapse.title=compact?'Expand sidebar':'Collapse sidebar';
+  collapse.setAttribute('aria-label',collapse.title);
+  collapse.textContent=String.fromCodePoint(compact ? 8250 : 8249);
+}
+collapse.onclick=()=>setCompact(!document.body.classList.contains('compact'));
+const symbols={Dashboard:9638, CRM:9678, Sales:8599, Catalogue:9636, Procurement:8644, Accounting:8801, Engineering:9881, Notifications:9719, Settings:9783};
+function trail(selected,parent){
+  crumb.replaceChildren();
+  if(selected!=='Dashboard') crumb.append(link('Dashboard',hash('Dashboard'),''));
+  if(parent) crumb.append(link(parent,hash(parent),''));
+  const current=document.createElement('span');
+  current.textContent=selected;
+  current.setAttribute('aria-current','page');
+  crumb.append(current);
+}
+function render(){
+  const selected=destinations.find(s=>hash(s)===location.hash)||'Dashboard';
+  const parent=selected==='New quotation'?'Sales':selected==='New task'?'CRM':selected==='Configuration areas'?'Settings':Object.keys(groups).find(g=>groups[g].includes(selected));
+  modules.replaceChildren();
+  for(const [group,features] of Object.entries(groups)){
+    const active=group===(parent||selected);
+    const item=link(group,hash(group),'');
+    const icon=document.createElement('span');
+    icon.className='symbol'; icon.setAttribute('aria-hidden','true'); icon.textContent=String.fromCodePoint(symbols[group]);
+    const label=document.createElement('span'); label.className='module-label'; label.textContent=group;
+    item.replaceChildren(icon,label); item.title=group; item.setAttribute('aria-label',group);
+    item.onclick=()=>setCompact(false);
+    modules.append(item);
+    if(!active)continue;
+    item.setAttribute('aria-current','location');
+    if(features.length){
+      const submenu=document.createElement('div');
+      submenu.className='submenu';
+      for(const feature of features){
+        const button=link(feature,target(feature),'');
+        if(feature===selected)button.setAttribute('aria-current','page');
+        submenu.append(button);
+      }
+      modules.append(submenu);
+    }
+  }
+  trail(selected,parent);
+  title.textContent=selected;content.replaceChildren();search.value='';
+  if(metrics[selected])content.append(cards(metrics[selected],true));
+  if(selected==='Dashboard'){
+    content.append(heading('Modules'),cards(Object.keys(groups).filter(g=>g!=='Dashboard')));
+  }else if(groups[selected]){
+    content.append(heading(selected==='Settings'?'Settings areas':'Features'),cards(groups[selected]));
+  }else if(selected==='Configuration areas'){
+    content.append(cards(groups.Settings));
+  }else if(records[selected]){
+    const list=document.createElement('ul');
+    list.className='records';
+    for(const name of records[selected]){
+      const row=document.createElement('li');row.className='record';row.textContent=name;list.append(row);
+    }
+    content.append(list);
+  }else{
+    const p=document.createElement('p');p.textContent='The '+selected.toLowerCase()+' screen opens here in the proposed layout.';content.append(p);
+  }
+  closeMenu();document.querySelectorAll('details').forEach(d=>d.open=false);
+  if(location.hash)title.focus();
+}
+search.oninput=()=>{const q=search.value.trim().toLowerCase();if(!q){render();return}title.textContent='Search results';trail('Search results');const matches=destinations.filter(s=>s.toLowerCase().includes(q));content.replaceChildren(matches.length?cards(matches):document.createTextNode('No matching destinations.'))};
+document.addEventListener('click',event=>{
+  const destination=event.target.closest('a');
+  if(destination && destination.href===location.href){render()}
+});
+window.addEventListener('hashchange',render);render();
+</script>
+</html>

@@ -1,0 +1,1 @@
+<?php require 'lib.php';if($_SERVER['REQUEST_METHOD']!=='POST'){header('Location: index.php');exit;}csrf();$_SESSION=[];$c=session_get_cookie_params();setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>$c['path'],'secure'=>$c['secure'],'httponly'=>true,'samesite'=>'Lax']);session_destroy();header('Location: login.php');exit;

@@ -1,0 +1,15 @@
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^(?:app|bin|database|docs|reports|scripts|tests|vendor)(?:/|$) - [F,L,NC]
+</IfModule>
+
+<FilesMatch "(?i)(^\.|config(?:\..*)?\.php$|composer\.(?:json|lock)$|README(?:\..*)?$|default\.php$|router\.php$|sample-items\.json$|\.(?:sql|log|ini|bak|dist|md|ps1|sh)$)">
+Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+Header always unset X-Powered-By
+</IfModule>

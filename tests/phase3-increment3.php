@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+date_default_timezone_set('Asia/Dubai');
+require_once __DIR__ . '/../app/Core/Database.php';
+require_once __DIR__ . '/../app/Authentication/Authorization.php';
+require_once __DIR__ . '/../app/Sales/DocumentNumberService.php';
+require_once __DIR__ . '/../catalogue.php';
+$config=require __DIR__ . '/../config.php';$pdo=Database::connect($config);$failures=[];
+$assert=static function(bool $ok,string $message)use(&$failures):void{echo ($ok?'[PASS] ':'[FAIL] ').$message.PHP_EOL;if(!$ok)$failures[]=$message;};
+$assert((int)$pdo->query("SELECT COUNT(*) FROM schema_migrations WHERE id='20261217_006_catalogue_pricing_numbering'")->fetchColumn()===1,'Increment 3 migration is recorded once');
+$assert(catalogue_ready($pdo),'catalogue and price-list tables are available');
+foreach(['catalog_categories','catalog_items','sales_price_lists','sales_price_list_items','document_number_sequences','document_numbers'] as $table){$q=$pdo->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?');$q->execute([$table]);$assert((int)$q->fetchColumn()===1,$table.' exists');}
+$assert((int)$pdo->query('SELECT COUNT(*) FROM catalog_categories')->fetchColumn()===0,'migration does not fabricate categories');
+$assert((int)$pdo->query('SELECT COUNT(*) FROM catalog_items')->fetchColumn()===0,'migration does not fabricate catalogue items');
+$assert((int)$pdo->query('SELECT COUNT(*) FROM sales_price_lists')->fetchColumn()===0,'migration does not fabricate prices');
+$sequence=$pdo->query("SELECT * FROM document_number_sequences WHERE sequence_key='customer_quotation'")->fetch();$assert($sequence&&$sequence['prefix']==='#S'&&(int)$sequence['next_number']===64&&(int)$sequence['padding']===5,'customer quotation sequence continues at #S00064');
+$assert((int)$pdo->query("SELECT COUNT(*) FROM permissions WHERE permission_key IN ('catalog.items.view','catalog.items.create','catalog.items.update','catalog.categories.manage','catalog.prices.view','catalog.prices.manage','admin.number_sequences.manage')")->fetchColumn()===7,'all increment permissions are registered');
+$assert((int)$pdo->query("SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id=rp.role_id JOIN permissions p ON p.id=rp.permission_id WHERE r.role_key='admin' AND p.permission_key LIKE 'catalog.%'")->fetchColumn()===6,'Admin receives catalogue permissions');
+$assert((int)$pdo->query("SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id=rp.role_id JOIN permissions p ON p.id=rp.permission_id WHERE r.role_key='sales' AND p.permission_key IN ('catalog.items.view','catalog.prices.view')")->fetchColumn()===2,'Sales receives read-only catalogue access');
+$pdo->beginTransaction();try{$now=date('Y-m-d H:i:s');$userId=(int)$pdo->query("SELECT u.id FROM auth_users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE r.role_key='admin' AND u.active=1 ORDER BY u.id LIMIT 1")->fetchColumn();$pdo->prepare("INSERT INTO catalog_categories(name,description,active,sort_order,created_by,version,created_at,updated_at) VALUES('Test category','',1,100,?,1,?,?)")->execute([$userId,$now,$now]);$categoryId=(int)$pdo->lastInsertId();$pdo->prepare("INSERT INTO catalog_items(category_id,item_type,item_code,name,description,unit,default_cost,taxable,active,created_by,version,created_at,updated_at) VALUES(?,'Service','TEST-SVC','Test service','Snapshot description','hour',25,1,1,?,1,?,?)")->execute([$categoryId,$userId,$now,$now]);$itemId=(int)$pdo->lastInsertId();$pdo->prepare("INSERT INTO sales_price_lists(code,name,currency,is_default,active,created_by,version,created_at,updated_at) VALUES('TEST-AED','Test AED','AED',1,1,?,1,?,?)")->execute([$userId,$now,$now]);$listId=(int)$pdo->lastInsertId();$pdo->prepare('INSERT INTO sales_price_list_items(price_list_id,catalog_item_id,unit_price,min_quantity,active,version,created_at,updated_at) VALUES(?,?,100,1,1,1,?,?)')->execute([$listId,$itemId,$now,$now]);$options=catalogue_quote_options($pdo,true);$option=array_values(array_filter($options,static fn(array $row):bool=>$row['id']===$itemId))[0]??null;$assert($option&&$option['currency']==='AED'&&$option['price']===100.0&&$option['cost']===25.0,'active price list resolves a quotation snapshot with authorized cost');
+    $pdo->exec("UPDATE document_number_sequences SET next_number=54 WHERE sequence_key='customer_quotation'");$reservation=DocumentNumberService::reserve($pdo,'customer_quotation',$userId,'customer_quotation');$assert($reservation['number']==='#S00064','allocator skips every occupied historical number');DocumentNumberService::commit($pdo,$reservation['reservation_id'],999999);$assert((int)$pdo->query('SELECT COUNT(*) FROM document_numbers WHERE committed_at IS NOT NULL')->fetchColumn()===1,'reservation can be committed to its document');$reservation2=DocumentNumberService::reserve($pdo,'customer_quotation',$userId,'customer_quotation');$assert($reservation2['number']==='#S00065','allocator produces unique sequential reservations in one transaction');
+}finally{$pdo->rollBack();}
+$assert((int)$pdo->query('SELECT COUNT(*) FROM catalog_items')->fetchColumn()===0,'catalogue transaction rolls back without residue');
+$assert((int)$pdo->query("SELECT next_number FROM document_number_sequences WHERE sequence_key='customer_quotation'")->fetchColumn()===64,'rolled-back quotation save does not consume a number');
+if($failures){fwrite(STDERR,count($failures)." Phase 3 increment 3 test(s) failed.\n");exit(1);}echo "All Phase 3 increment 3 checks passed.\n";

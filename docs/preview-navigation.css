@@ -1,0 +1,57 @@
+﻿:root {
+  --navy: #253b80;
+  --ink-muted: #52627c;
+  --pale-blue: #edf2fb;
+}
+header { background: white; }
+.trail {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 8px 0 12px;
+  font-size: 13px;
+}
+.trail a, .trail span {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 0;
+  background: transparent;
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+.trail a:hover { color: var(--navy); text-decoration: underline; }
+.trail > * + *::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border: solid #8998b1;
+  border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+  margin: 0 12px;
+}
+.trail [aria-current] { color: var(--navy); font-weight: 650; }
+#rail { background: var(--navy); border: 0; padding: 18px 12px; }
+#rail img { width: 140px; margin: 0 0 20px; vertical-align: middle; }
+#collapse { padding: 2px; width: 26px; height: 28px; float: right; font-size: 18px; }
+#modules > a { display: flex; align-items: center; gap: 10px; margin: 3px 0; padding: 8px; }
+#modules a { color: #e0e8fb; }
+#modules a:hover { background: #354d8e; }
+#modules a[aria-current] { background: white; color: var(--navy); font-weight: 650; }
+#modules a:focus-visible, #collapse:focus-visible { outline-color: #b5d9ff; }
+.symbol { width: 22px; text-align: center; font: 19px/1.15 "Segoe UI Symbol",sans-serif; }
+.submenu { border-color: #7487b6; }
+.card:hover { background: var(--pale-blue); color: var(--navy); border-color: #9caed2; }
+summary:hover { background: var(--pale-blue); color: var(--navy); }
+@media(min-width:781px) {
+  .compact #rail { width: 64px; }
+  .compact header, .compact main { margin-left: 64px; }
+  .compact #collapse { display: block; float: none; margin: 0 auto 16px; }
+  .compact #rail img, .compact .module-label, .compact .submenu { display: none; }
+  .compact #modules > a { justify-content: center; }
+}
+@media(max-width:780px) {
+  #collapse { display: none; }
+  #rail img { margin-bottom: 8px; }
+}

@@ -1,0 +1,22 @@
+<?php
+require 'business.php';$p=business_db();phase3_require_ready($p);$id=(int)($_GET['id']??0);$organizationId=(int)($_GET['organization']??0);
+$d=['full_name'=>'','job_title'=>'','email'=>'','phone'=>'','whatsapp'=>'','is_primary'=>0,'active'=>1,'source_key'=>null,'version'=>0];
+if($id){$q=$p->prepare('SELECT * FROM crm_contacts WHERE id=?');$q->execute([$id]);$d=$q->fetch();if(!$d){http_response_code(404);exit('Contact not found.');}$organizationId=(int)$d['organization_id'];}
+$org=phase3_organization($p,$organizationId);auth_require_permission($id?'crm.contacts.update':'crm.contacts.create',$org);
+$isLegacySource=$d['source_key']==='legacy-primary';
+if($_SERVER['REQUEST_METHOD']==='POST'){csrf();try{
+    foreach(['full_name'=>200,'job_title'=>150,'email'=>200,'phone'=>100,'whatsapp'=>100] as $k=>$max)$d[$k]=btext($_POST,$k,$max);if($d['full_name']===''&&$d['email']===''&&$d['phone']===''&&$d['whatsapp']==='')throw new Exception('Enter at least a name or contact channel.');if($d['email']!==''&&!filter_var($d['email'],FILTER_VALIDATE_EMAIL))throw new Exception('Enter a valid email address.');
+    $d['active']=$isLegacySource?1:(isset($_POST['active'])?1:0);$d['is_primary']=$isLegacySource?1:(isset($_POST['is_primary'])?1:0);if($org['legacy_customer_id']&&!$isLegacySource)$d['is_primary']=0;if(!$d['active'])$d['is_primary']=0;
+    $now=date('Y-m-d H:i:s');$p->beginTransaction();
+    if(!$id){$q=$p->prepare('SELECT COUNT(*) FROM crm_contacts WHERE organization_id=? AND active=1');$q->execute([$organizationId]);if(!(int)$q->fetchColumn()&&!$org['legacy_customer_id'])$d['is_primary']=1;}
+    if($d['is_primary'])$p->prepare('UPDATE crm_contacts SET is_primary=0,updated_at=? WHERE organization_id=? AND id<>?')->execute([$now,$organizationId,$id]);
+    if($id){$q=$p->prepare('UPDATE crm_contacts SET full_name=?,job_title=?,email=?,phone=?,whatsapp=?,is_primary=?,active=?,version=version+1,updated_at=? WHERE id=? AND version=?');$q->execute([$d['full_name'],$d['job_title'],$d['email'],$d['phone'],$d['whatsapp'],$d['is_primary'],$d['active'],$now,$id,(int)($_POST['version']??0)]);if(!$q->rowCount())throw new Exception('This contact changed in another tab. Reopen it.');}
+    else{$q=$p->prepare('INSERT INTO crm_contacts(organization_id,source_key,full_name,job_title,email,phone,whatsapp,is_primary,active,created_by,version,created_at,updated_at) VALUES(?,NULL,?,?,?,?,?,?,?,?,1,?,?)');$q->execute([$organizationId,$d['full_name'],$d['job_title'],$d['email'],$d['phone'],$d['whatsapp'],$d['is_primary'],$d['active'],auth_user()['id'],$now,$now]);$id=(int)$p->lastInsertId();}
+    if($isLegacySource){$q=$p->prepare('UPDATE customers SET contact=?,email=?,phone=?,whatsapp=?,version=version+1 WHERE id=?');$q->execute([$d['full_name'],$d['email'],$d['phone'],$d['whatsapp'],$org['legacy_customer_id']]);phase3_sync_customer($p,(int)$org['legacy_customer_id']);}
+    activity($p,'crm_contact',$id,$id&&((int)($_POST['version']??0)>0)?'Updated':'Created',null,['organization_id'=>$organizationId,'name'=>$d['full_name'],'active'=>$d['active']]);$p->commit();header('Location: organization-view.php?id='.$organizationId);exit;
+}catch(Throwable $e){if($p->inTransaction())$p->rollBack();berror($e);}}
+head($id?'Edit contact':'New contact');
+?>
+<div class="page-title"><div><p class="eyebrow"><?=h($org['legal_name'])?></p><h1><?=$id?'Edit contact':'New contact'?></h1></div><a href="organization-view.php?id=<?=$organizationId?>">Back to organisation</a></div>
+<form method="post"><input type="hidden" name="csrf" value="<?=h(token())?>"><input type="hidden" name="version" value="<?=$d['version']?>"><section class="card"><div class="grid"><?php bfield($d,'full_name','Full name');bfield($d,'job_title','Job title');bfield($d,'email','Email','email');bfield($d,'phone','Phone');bfield($d,'whatsapp','WhatsApp');?></div><?php if($isLegacySource):?><p class="hint">This is the compatibility contact. Changes are also written to the legacy customer record.</p><?php else:?><div class="actions"><label class="check"><input type="checkbox" name="active" <?=$d['active']?'checked':''?>> Active</label><?php if(!$org['legacy_customer_id']):?><label class="check"><input type="checkbox" name="is_primary" <?=$d['is_primary']?'checked':''?>> Primary contact</label><?php else:?><p class="hint">The linked legacy contact remains primary during the compatibility period.</p><?php endif ?></div><?php endif ?></section><button class="primary">Save contact</button></form>
+<?php foot(); ?>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settings preview · DubaiTech Workspace</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#f2f4f8;color:#24324c;font:14px/1.55 Inter,"Segoe UI",sans-serif}
+header {border-bottom:1px solid #dae0eb;padding:18px 5vw;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header strong {font-size:20px} header small {margin-left:auto;color:#586784}
+main {max-width:1080px;margin:48px auto;padding:0 24px}
+h1 {font-size:28px;margin:0 0 20px}
+h2 {font-size:20px;margin:0 0 16px} h3 {margin:0;font-size:17px}
+nav {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:32px}
+a {color:#32559c;text-underline-offset:4px}
+nav a {color:#344567;padding:7px 14px;border-radius:8px;text-decoration:none;background:#e5eaf5}
+nav a[aria-current] {background:#253b80;color:white}
+a:focus-visible {outline:3px solid #32559c;outline-offset:3px}
+article {background:white;border:1px solid #d4dceb;border-radius:14px;padding:clamp(18px,3vw,32px)}
+.row {padding:17px 0;border-top:1px solid #dde3ed}
+p {margin:5px 0 0;color:#52627c}
+.back {display:inline-block;margin-bottom:14px}
+dl {display:grid;grid-template-columns:max-content 1fr;gap:8px 24px}
+dd {margin:0} dt {color:#52627c}
+table {border-collapse:collapse;width:100%;text-align:left}
+td,th {padding:12px 8px;border-bottom:1px solid #dde3ed} th {font-size:14px;color:#52627c}
+.scroll {overflow-x:auto}
+</style>
+<link rel="stylesheet" href="preview-navigation.css">
+<header><strong>DubaiTech</strong> Workspace <small>Design preview · Sample data</small></header>
+<main><nav id="crumb" class="trail" aria-label="Breadcrumb"></nav>
+<h1>Settings</h1>
+<nav aria-label="Settings sections">
+<a href="#general">General</a><a href="#crm">CRM</a><a href="#sales">Sales</a><a href="#procurement">Procurement</a><a href="#finance">Finance</a><a href="#service">Engineering &amp; AMC</a>
+</nav>
+<article id="general"><h2>General settings</h2>
+<div class="row"><h3>Users &amp; access</h3><p>Staff accounts, roles and team membership</p><a href="#users">Manage users</a></div>
+<div class="row"><h3>Company Settings</h3><p>Company information, branding and VAT registration</p><a href="#company">View company settings</a></div>
+<div class="row"><h3>Document numbering</h3><p>Shared number sequences for business documents</p></div>
+<div class="row"><h3>Audit logs</h3><p>Review recorded administrative actions</p></div></article>
+<article id="company" hidden><a class="back" href="#general">← General settings</a><h2>Company Settings</h2>
+<div class="row"><h3>Company information</h3><dl><dt>Legal name</dt><dd>DT IT Solutions and Services FZE</dd><dt>Registered address</dt><dd>Sharjah, United Arab Emirates</dd><dt>Company email</dt><dd>office@example.test</dd><dt>Phone</dt><dd>—</dd></dl></div>
+<div class="row"><h3>Branding</h3><dl><dt>Display name</dt><dd>DubaiTech</dd><dt>Logo</dt><dd><img src="../assets/image1.png" alt="DubaiTech" width="140" style="background:white;padding:6px;border-radius:6px;max-width:100%"></dd></dl></div>
+<div class="row"><h3>VAT registration</h3><p>Company tax registration number (TRN)</p></div></article>
+<article id="users" hidden><a class="back" href="#general">← General settings</a><h2>Staff accounts</h2>
+<div class="scroll"><table><thead><tr><th>Name</th><th>Login</th><th>Role</th><th>Status</th></tr></thead>
+<tbody><tr><td><a href="#account">Alex Morgan</a></td><td>alex@example.test</td><td>Staff</td><td>Active</td></tr></tbody></table></div></article>
+<article id="account" hidden><a class="back" href="#users">← Staff accounts</a><h2>Alex Morgan</h2>
+<div class="row"><h3>Account</h3><dl><dt>Login</dt><dd>alex@example.test</dd><dt>Status</dt><dd>Active</dd></dl></div>
+<div class="row"><h3>Access &amp; teams</h3><dl><dt>Role</dt><dd>Staff</dd><dt>Team</dt><dd>Customer service</dd></dl></div>
+<div class="row"><h3>Security</h3><p>Administrator password reset and MFA recovery</p></div></article>
+<article id="crm" hidden><h2>CRM settings</h2><div class="row"><h3>Opportunity pipeline</h3><p>Configure the stages used to track opportunities.</p></div></article>
+<article id="sales" hidden><h2>Sales settings</h2><div class="row"><h3>Catalogue categories</h3></div><div class="row"><h3>Price lists</h3></div></article>
+<article id="procurement" hidden><h2>Procurement settings</h2><div class="row"><h3>Purchase order numbering</h3><p>Purchase orders use the shared document numbering editor.</p><a href="#general">Go to General settings</a></div></article>
+<article id="finance" hidden><h2>Finance settings</h2><div class="row"><h3>Taxes</h3><p>VAT codes</p></div><div class="row"><h3>Currencies &amp; exchange rates</h3><p>Currency setup, rate preparation and approval</p></div></article>
+<article id="service" hidden><h2>Service Desk configuration</h2><div class="row"><h3>Contract SLA policies</h3><p>Select an eligible AMC contract term to review its working hours, holidays, response targets and dispatch recipients.</p></div></article>
+</main>
+<script>
+const pages = [...document.querySelectorAll('article')];
+function showPage() {
+  const selected = pages.find(page => page.id === location.hash.slice(1)) || pages[0];
+  for (const page of pages) page.hidden = page !== selected;
+  const section = ['users', 'account', 'company'].includes(selected.id) ? 'general' : selected.id;
+  for (const link of document.querySelectorAll('nav[aria-label="Settings sections"] a')) {
+    if (link.hash === '#' + section) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+  const trail=document.getElementById('crumb');
+  trail.replaceChildren();
+  const ancestors=[['Dashboard','shared-layout-preview.html#Dashboard'],['Settings','shared-layout-preview.html#Settings']];
+  if(section!==selected.id) ancestors.push(['General settings','#general']);
+  if(selected.id==='account') ancestors.push(['Staff accounts','#users']);
+  for(const [label,url] of ancestors){
+    const link=document.createElement('a');link.href=url;link.textContent=label;trail.append(link);
+  }
+  const current=document.createElement('span');
+  current.setAttribute('aria-current','page');current.textContent=selected.querySelector('h2').textContent;
+  trail.append(current);
+  document.title = selected.querySelector('h2').textContent + ' · DubaiTech preview';
+  if (location.hash) {
+    const heading = selected.querySelector('h2');
+    heading.tabIndex = -1;
+    heading.focus({preventScroll:true});
+    window.scrollTo(0, 0);
+  }
+}
+window.addEventListener('hashchange', showPage);
+showPage();
+</script>
+</html>

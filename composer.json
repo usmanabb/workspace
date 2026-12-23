@@ -1,0 +1,19 @@
+{
+  "name": "dubaitech/workspace",
+  "description": "DubaiTech internal business workspace",
+  "type": "project",
+  "license": "proprietary",
+  "require": {
+    "php": "^8.2",
+    "bacon/bacon-qr-code": "^3.1.1",
+    "dompdf/dompdf": "^3.1.6",
+    "robthree/twofactorauth": "^3.0.3"
+  },
+  "config": {
+    "sort-packages": true,
+    "optimize-autoloader": true,
+    "platform": {
+      "php": "8.2.0"
+    }
+  }
+}

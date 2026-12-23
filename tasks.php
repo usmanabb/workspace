@@ -1,0 +1,18 @@
+<?php
+require 'business.php';auth_require_permission('crm.tasks.view');$p=business_db();phase3_require_ready($p);$status=(string)($_GET['status']??'open');$page=max(1,(int)($_GET['page']??1));$perPage=30;
+[$scope,$params]=auth_scope('crm.tasks.view','k.created_by','k.assigned_to','k.team_id');$where=$scope;$args=$params;if($status==='open')$where.=" AND k.status IN ('Open','In Progress')";elseif($status==='completed')$where.=" AND k.status='Completed'";elseif($status==='due'){$where.=" AND k.status IN ('Open','In Progress') AND k.due_date<=?";$args[]=date('Y-m-d');}elseif($status==='overdue'){$where.=" AND k.status IN ('Open','In Progress') AND k.due_date<CURDATE()";}elseif($status!=='all'){http_response_code(400);exit('Invalid task filter.');}
+$record=null;
+if(dt_module_dashboard_preview() && isset($_GET['record'])){
+    $record=filter_var($_GET['record'], FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+    if(!$record){http_response_code(400);exit('Invalid task reference.');}
+    $where.=' AND k.id=?';
+    $args[]=$record;
+}
+$q=$p->prepare('SELECT COUNT(*) FROM crm_tasks k WHERE '.$where);$q->execute($args);$total=(int)$q->fetchColumn();$pages=max(1,(int)ceil($total/$perPage));$page=min($page,$pages);
+$q=$p->prepare('SELECT k.*,g.legal_name organization_name,o.title opportunity_title,u.display_name assignee_name,t.name team_name FROM crm_tasks k LEFT JOIN crm_organizations g ON g.id=k.organization_id LEFT JOIN sales_opportunities o ON o.id=k.opportunity_id LEFT JOIN auth_users u ON u.id=k.assigned_to LEFT JOIN teams t ON t.id=k.team_id WHERE '.$where.' ORDER BY k.status,k.due_date IS NULL,k.due_date,k.priority DESC LIMIT '.$perPage.' OFFSET '.(($page-1)*$perPage));$q->execute($args);$rows=$q->fetchAll();
+head('Tasks');
+?>
+<div class="page-title"><div><p class="eyebrow">CRM WORK</p><h1>Tasks</h1><p>Assigned work linked to organisations and opportunities.</p></div><?php if(auth_can('crm.tasks.create')):?><a class="button primary" href="task-edit.php">New task</a><?php endif ?></div>
+<section class="card"><div class="actions"><?php foreach(['open'=>'Open','due'=>'Due or overdue','overdue'=>'Overdue','completed'=>'Completed','all'=>'All'] as $key=>$label):?><a class="button <?=$status===$key?'primary':''?>" href="?status=<?=$key?>"><?=h($label)?></a><?php endforeach ?></div><p class="hint"><?=number_format($total)?> permitted task<?=($total===1?'':'s')?>.</p></section>
+<section class="card"><div class="table-wrap"><table><thead><tr><th>Task</th><th>Linked record</th><th>Due</th><th>Priority / status</th><th>Assigned</th></tr></thead><tbody><?php foreach($rows as $r):$overdue=$r['due_date']&&$r['due_date']<date('Y-m-d')&&!in_array($r['status'],['Completed','Cancelled'],true);?><tr><td><?php if (!$record || auth_can('crm.tasks.update', $r)): ?><a href="task-edit.php?id=<?=$r['id']?>"><b><?=h($r['title'])?></b></a><?php else: ?><b><?=h($r['title'])?></b><?php endif ?></td><td><?=$r['organization_id']?'<a href="organization-view.php?id='.(int)$r['organization_id'].'">'.h($r['organization_name']).'</a>':'No organisation'?><?php if($r['opportunity_id']):?><small><a href="opportunity-view.php?id=<?=$r['opportunity_id']?>"><?=h($r['opportunity_title'])?></a></small><?php endif ?></td><td><?=h($r['due_date']?:'No date')?><?=$overdue?' <span class="badge">Overdue</span>':''?></td><td><?=h($r['priority'])?><small><?=h($r['status'])?></small></td><td><?=h($r['assignee_name']?:'Unassigned')?><small><?=h($r['team_name']?:'No team')?></small></td></tr><?php endforeach ?><?php if(!$rows):?><tr><td colspan="5">No permitted tasks match this view.</td></tr><?php endif ?></tbody></table></div><?=render_pagination($page,$pages,['status'=>$status,'record'=>$record])?></section>
+<?php foot(); ?>

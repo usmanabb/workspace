@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+final class SalesOrderService
+{
+    public static function createFromAcceptedQuotation(PDO $pdo,int $quoteId,int $actorId): int
+    {
+        $q=$pdo->prepare('SELECT * FROM quotations WHERE id=? FOR UPDATE');$q->execute([$quoteId]);$quote=$q->fetch();if(!$quote)throw new RuntimeException('Quotation not found.');$workflow=QuotationWorkflow::get($pdo,$quoteId,true);if(!$workflow||$workflow['workflow_state']!=='Accepted'||(int)$workflow['revision_no']!==(int)$quote['revision_no'])throw new RuntimeException('A sales order can be created only from the current Accepted quotation revision.');$pdf=$pdo->prepare('SELECT verification_code,sha256 FROM quotation_pdfs WHERE quote_id=? AND revision_no=?');$pdf->execute([$quoteId,$quote['revision_no']]);$approvedPdf=$pdf->fetch();if(!$approvedPdf)throw new RuntimeException('The accepted revision has no approved PDF.');$sourceKey=$quoteId.':'.$quote['revision_no'];$active=$pdo->prepare('SELECT id FROM sales_orders WHERE source_key=? FOR UPDATE');$active->execute([$sourceKey]);if($active->fetchColumn())throw new RuntimeException('An active sales order already exists for this accepted revision.');$previous=$pdo->prepare("SELECT id FROM sales_orders WHERE source_quote_id=? AND source_revision_no=? AND status='Cancelled' ORDER BY id DESC LIMIT 1");$previous->execute([$quoteId,$quote['revision_no']]);$replaces=$previous->fetchColumn()?:null;$revision=$pdo->prepare('SELECT payload,total FROM quotation_revisions WHERE quote_id=? AND revision_no=?');$revision->execute([$quoteId,$quote['revision_no']]);$rev=$revision->fetch();if(!$rev)throw new RuntimeException('The accepted quotation revision is unavailable.');$payload=json_decode($rev['payload'],true,512,JSON_THROW_ON_ERROR);$snapshot=['source_quote_id'=>$quoteId,'source_quote_number'=>$quote['number'],'source_revision_no'=>(int)$quote['revision_no'],'approved_pdf_verification'=>$approvedPdf['verification_code'],'approved_pdf_sha256'=>$approvedPdf['sha256'],'accepted_at'=>$workflow['accepted_at'],'quotation'=>$payload];$reservation=DocumentNumberService::reserve($pdo,'sales_order',$actorId,'sales_order');$now=date('Y-m-d H:i:s');$insert=$pdo->prepare("INSERT INTO sales_orders(order_number,source_quote_id,source_revision_no,source_key,replaces_order_id,status,order_date,currency,total,snapshot_json,created_by,assigned_to,team_id,version,created_at,updated_at) VALUES(?,?,?,?,?,'Draft',?,?,?,?,?,?,?,1,?,?)");$insert->execute([$reservation['number'],$quoteId,$quote['revision_no'],$sourceKey,$replaces,date('Y-m-d'),$payload['currency'],$rev['total'],json_encode($snapshot,JSON_THROW_ON_ERROR),$actorId,$quote['assigned_to'],$quote['team_id'],$now,$now]);$id=(int)$pdo->lastInsertId();DocumentNumberService::commit($pdo,$reservation['reservation_id'],$id);self::event($pdo,$id,null,'Draft','created',$replaces?'Replacement for cancelled order '.$replaces:'',$actorId);return $id;
+    }
+
+    public static function event(PDO $pdo,int $orderId,?string $from,string $to,string $action,string $note,int $actorId): void
+    {
+        $q=$pdo->prepare('INSERT INTO sales_order_events(order_id,from_status,to_status,action_key,note,actor_id,recorded_at) VALUES(?,?,?,?,?,?,?)');$q->execute([$orderId,$from,$to,$action,$note,$actorId,date('Y-m-d H:i:s')]);
+    }
+}
